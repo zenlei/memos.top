@@ -172,7 +172,7 @@ function waitForMarked(callback) {
 function loadMarkedFallback() {
     markedFallbackLoaded = true;
     var script = document.createElement('script');
-    script.src = 'https://unpkg.com/marked@14.0.0/marked.umd.min.js';
+    script.src = 'https://cdn.jsdelivr.net/npm/marked@4.3.0/marked.min.js';
     script.defer = true;
     document.head.appendChild(script);
 }
