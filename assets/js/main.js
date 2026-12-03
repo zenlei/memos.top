@@ -1000,6 +1000,13 @@ function renderMemoItem(memoData, options) {
         ? relativeTime
         : '<a href="' + detailUrl + '" title="查看详情">' + relativeTime + '</a>';
 
+    var likeIconHtml = siteConfig.artalk && siteConfig.artalk.enabled && siteConfig.artalk.likes
+        ? `<button type="button" class="memo-like-btn" data-page-key="${detailUrl}" aria-label="点赞" aria-pressed="false" title="点赞">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <span class="like-count"></span>
+            </button>`
+        : '';
+
     var commentIconHtml = '';
     var commentContainerHtml = '';
     if (siteConfig.artalk && siteConfig.artalk.enabled) {
@@ -1018,6 +1025,7 @@ function renderMemoItem(memoData, options) {
     return `
             <article class="memo-item${opts.isDetail ? ' memo-item-detail' : ''}" data-memo-id="${uId}">
                 <div class="memo-actions">
+                    ${likeIconHtml}
                     ${commentIconHtml}
                     <a class="memo-outlink" href="${actionLinkUrl}"${actionLinkAttrs} title="${actionLinkTitle}">
                         <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="18" height="18"><path fill="currentColor" d="M864 640a32 32 0 0 1 64 0v224.096A63.936 63.936 0 0 1 864.096 928H159.904A63.936 63.936 0 0 1 96 864.096V159.904C96 124.608 124.64 96 159.904 96H384a32 32 0 0 1 0 64H192.064A31.904 31.904 0 0 0 160 192.064v639.872A31.904 31.904 0 0 0 192.064 864h639.872A31.904 31.904 0 0 0 864 831.936V640zm-485.184 52.48a31.84 31.84 0 0 1-45.12-.128 31.808 31.808 0 0 1-.128-45.12L815.04 166.048l-176.128.736a31.392 31.392 0 0 1-31.584-31.744 32.32 32.32 0 0 1 31.84-32l255.232-1.056a31.36 31.36 0 0 1 31.584 31.584L924.928 388.8a32.32 32.32 0 0 1-32 31.84 31.392 31.392 0 0 1-31.712-31.584l.736-179.392L378.816 692.48z"/></svg>
@@ -1038,6 +1046,7 @@ function renderMemoItem(memoData, options) {
                         <div class="memo-time">${timeHtml}</div>
                     </div>
                 </div>
+                ${likeIconHtml ? '<div class="memo-like-status" role="status"></div>' : ''}
                 <div class="memo-content">
                     ${tagsHtml ? '<div class="memo-tags">' + tagsHtml + '</div>' : ''}
                     ${memoContREG}
@@ -1062,6 +1071,7 @@ function finalizeRenderedMemos(options) {
 
     if (siteConfig.artalk && siteConfig.artalk.enabled) {
         loadArtalkCommentCounts();
+        if (siteConfig.artalk.likes) loadMemoLikes(memoDom);
     }
 
     if (options && options.autoOpenComments && options.memoId) {

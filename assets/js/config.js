@@ -29,6 +29,7 @@ description: "一些关于声学、电子与创造的日常 Acoustics, Electroni
         enabled: true,                        // 是否启用评论
         server: 'https://artalk.yanming.net', // Artalk 服务端地址 (需替换为你的地址)
         site: 'yanming.net comment',                        // 站点名称
+        likes: true,                          // 是否启用每条 Memo 的匿名点赞
     },
     
     // ========== 导航链接 ==========

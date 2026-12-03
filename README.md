@@ -10,6 +10,7 @@
 - **Artalk 评论系统集成**
   - 每条 Memo 支持独立评论
   - 评论数量显示（使用 `Artalk.loadCountWidget`）
+  - 每条 Memo 支持匿名点赞和撤销，列表与详情共用同一 Artalk 页面计数
   - 自动适配深色/浅色主题
   - 前端与 Memos 后台评论数据互通
   - 详见 [`memos-artalk/`](./memos-artalk/) 目录
@@ -85,6 +86,7 @@ var siteConfig = {
         enabled: true,                        // 是否启用评论
         server: 'https://artalk.example.com', // Artalk 服务地址
         site: 'My Site',                      // Artalk 站点名称
+        likes: true,                           // 可选，启用匿名点赞（已验证 Artalk 2.9.1）
     },
     
     // 站点信息
@@ -96,6 +98,8 @@ var siteConfig = {
 ```
 
 Memos `v0.30.0` 使用 `creator == "users/{username}"` 过滤 Memo。`creator` 必须填写 Memos 返回的用户资源名，而不是旧版数字用户 ID。
+
+Artalk 按来源 IP 和页面去重。使用反向代理时，先限制 Artalk 源站只接受可信代理的连接，再配置 `http.proxy_header` 读取代理设置的真实访客 IP。启用 `captcha.enabled` 时，过于频繁的点赞由服务端拦截，按钮提示稍后再试。点赞和评论共用 Artalk 的操作限额。共享 IP 的访客共用一票。Artalk 2.9.1 只返回总数，按钮已赞状态由当前浏览器记忆。尚未在 Artalk 中建档的 Memo 会在首次投票时登记一次 Artalk PV。
 
 使用 Memos `v0.25` 时，将 `APIVersion` 设置为 `v0.25`，并继续通过 `creatorId` 配置旧版数字用户 ID。
 

@@ -403,7 +403,7 @@ body.dark-theme .icon-sun { display: none; }
     gap: 4px;
 }
 
-.memo-actions a {
+.memo-actions :is(a, .memo-like-btn) {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -416,7 +416,7 @@ body.dark-theme .icon-sun { display: none; }
     z-index: 1;
 }
 
-.memo-actions a:hover {
+.memo-actions :is(a, .memo-like-btn):hover {
     opacity: 1;
     color: var(--accent-color);
     background: var(--tag-bg);
@@ -424,6 +424,74 @@ body.dark-theme .icon-sun { display: none; }
 
 .memo-item:hover .memo-actions a {
     opacity: 0.7;
+}
+
+.memo-actions .memo-like-btn {
+    position: relative;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--text-secondary);
+    cursor: pointer;
+    opacity: 1;
+}
+
+.memo-like-btn[aria-pressed="true"],
+.memo-actions .memo-like-btn:hover {
+    color: #b32248;
+}
+
+body.dark-theme .memo-like-btn[aria-pressed="true"],
+body.dark-theme .memo-like-btn:hover {
+    color: #ff819b;
+}
+
+@media (prefers-color-scheme: dark) {
+    body:not(.light-theme) .memo-like-btn[aria-pressed="true"],
+    body:not(.light-theme) .memo-like-btn:hover {
+        color: #ff819b;
+    }
+}
+
+.memo-like-btn[aria-pressed="true"] svg {
+    fill: currentColor;
+}
+
+.memo-like-btn[aria-disabled="true"] {
+    cursor: wait;
+}
+
+.memo-like-btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}
+
+.like-count {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 16px;
+    padding: 0 3px;
+    border-radius: 8px;
+    background: var(--bg-hover);
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+}
+
+.like-count:empty {
+    display: none;
+}
+
+.memo-like-status {
+    padding-inline: 16px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.memo-item:has(.memo-like-btn) .memo-header {
+    padding-right: 124px;
 }
 
 /* 评论按钮 */
@@ -493,6 +561,11 @@ body.dark-theme .icon-sun { display: none; }
     display: flex;
     align-items: center;
     gap: 6px;
+}
+
+.memo-item:has(.memo-like-btn) .memo-author {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
 }
 
 .memo-name {
