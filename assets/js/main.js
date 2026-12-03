@@ -127,6 +127,40 @@ function initSiteInfo() {
 }
 initSiteInfo();
 
+function initProfileContact() {
+    var trigger = document.getElementById('profile-contact-open');
+    if (!trigger) return;
+
+    var dialog = document.getElementById('profile-contact');
+    var address = document.getElementById('profile-contact-address');
+    var status = document.getElementById('profile-contact-status');
+    trigger.addEventListener('click', function() {
+        // Decode on demand to keep the address out of raw HTML and script text.
+        address.value = atob('aW1AeWFubWluZy5uZXQ=');
+        status.textContent = '';
+        dialog.showModal();
+    });
+    dialog.addEventListener('close', function() {
+        address.value = '';
+    });
+    document.getElementById('profile-contact-copy').addEventListener('click', async function() {
+        try {
+            await navigator.clipboard.writeText(address.value);
+            if (dialog.open) status.textContent = '已复制';
+        } catch (_) {
+            if (!dialog.open) return;
+            address.focus();
+            address.select();
+            status.textContent = '地址已选中，可手动复制';
+        }
+    });
+    document.getElementById('profile-contact-send').addEventListener('click', function() {
+        window.location.href = 'mailto:' + address.value;
+    });
+    trigger.hidden = false;
+}
+initProfileContact();
+
 // ========== 配置 marked ==========
 function initMarked() {
     if (typeof marked === 'undefined') {

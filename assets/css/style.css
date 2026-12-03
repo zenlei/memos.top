@@ -229,11 +229,111 @@ body.dark-theme .icon-sun { display: none; }
     min-width: 0;
 }
 
+.profile-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
 .profile-name {
     font-size: 24px;
     font-weight: 700;
     color: var(--text-primary);
-    margin-bottom: 4px;
+}
+
+.profile-contact-icon,
+.profile-contact-send {
+    border: 0;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font: inherit;
+}
+
+.profile-contact-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    background: transparent;
+}
+
+.profile-contact-icon[hidden] {
+    display: none;
+}
+
+.profile-contact-icon:hover,
+.profile-contact-send:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.profile-contact :focus-visible,
+.profile-name-row :focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+.profile-contact {
+    width: min(360px, calc(100% - 32px));
+    margin: auto;
+    padding: 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    box-shadow: 0 8px 24px var(--shadow-color);
+}
+
+.profile-contact::backdrop {
+    background: rgba(0, 0, 0, 0.42);
+}
+
+.profile-contact-header,
+.profile-contact-address,
+.profile-contact-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.profile-contact-header {
+    margin-bottom: 8px;
+}
+
+.profile-contact-header h2 {
+    font-size: 16px;
+}
+
+.profile-contact-address input {
+    min-width: 0;
+    flex: 1;
+    height: 40px;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 0 10px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.profile-contact-footer {
+    margin-top: 12px;
+}
+
+.profile-contact-footer output {
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.profile-contact-send {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 0 12px;
+    background: var(--bg-primary);
 }
 
 .profile-bio {
@@ -1040,6 +1140,10 @@ body:not(.light-theme) .aplayer .aplayer-info .aplayer-music .aplayer-author {
 
     .profile-name {
         font-size: 20px;
+    }
+
+    .profile-name-row {
+        justify-content: center;
     }
 
     .profile-stats {
