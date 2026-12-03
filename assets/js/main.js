@@ -292,7 +292,7 @@ function renderAllMath() {
 
 var limit = memo.limit;
 var memosHost = memo.host.replace(/\/$/, '');
-var page = 1, offset = 0, nextLength = 0, nextDom = '', nextPageToken = '', btnRemove = 0, tag = '';
+var offset = 0, nextDom = null, nextPageToken = null, listRequest = null, tag = '';
 var memoDom = document.querySelector(memo.domId);
 var currentPageMode = getCurrentPageMode();
 
@@ -452,7 +452,7 @@ function initMemoListPage() {
         return;
     }
 
-    getFirstList();
+    getNextList();
 }
 
 function initMemoDetailPage() {
@@ -486,7 +486,6 @@ function setLoadButtonText(text) {
 function removeLoadButton() {
     var btn = document.querySelector('button.button-load');
     if (btn) btn.remove();
-    btnRemove = 1;
 }
 
 function handleFetchError(err) {
@@ -549,13 +548,19 @@ function ensureLoadButton() {
 }
 
 function onLoadMoreClick() {
-    setLoadButtonText('加载中...');
     if (!nextDom) {
-        getNextList({ appendAfterFetch: true });
+        getNextList();
         return;
     }
-    updateHTMl(nextDom);
-    if (nextLength < limit) {
+    var data = nextDom;
+    nextDom = null;
+    appendListPage(data);
+}
+
+function appendListPage(data) {
+    updateHTMl(data);
+    var hasMore = memo.APIVersion === 'legacy' ? data.length >= limit : Boolean(nextPageToken);
+    if (!hasMore) {
         removeLoadButton();
         return;
     }
@@ -578,81 +583,54 @@ function setUserAvatar() {
     }
 }
 
-// ========== Get First List ==========
-function getFirstList() {
-    if (memo.APIVersion !== 'legacy') {
-        window.memoApi.fetchList(memo, { pageSize: limit }, { onError: handleFetchError }).then(resdata => {
-            clearFetchError();
-            updateHTMl(resdata);
-            nextPageToken = resdata.nextPageToken;
-            var nowLength = resdata.memos ? resdata.memos.length : 0;
-            if (nowLength < limit) {
-                removeLoadButton();
-                return;
-            }
-            page++;
-            getNextList({ prefetchOnly: true });
-        }).catch(() => {});
-    } else if (memo.APIVersion === 'legacy') {
-        window.memoApi.fetchList(memo, { pageSize: limit, offset: 0 }, { onError: handleFetchError }).then(resdata => {
-            clearFetchError();
-            updateHTMl(resdata);
-            var nowLength = resdata.length;
-            if (nowLength < limit) {
-                removeLoadButton();
-                return;
-            }
-            page++;
-            offset = limit * (page - 1);
-            getNextList({ prefetchOnly: true });
-        }).catch(() => {});
+// ========== Get Next List ==========
+async function getNextList({ prefetchOnly = false } = {}) {
+    var isLegacy = memo.APIVersion === 'legacy';
+    // null starts the list, while an empty token ends it.
+    if (listRequest || (!isLegacy && nextPageToken === '')) return;
+
+    var btn = document.querySelector('button.button-load');
+    if (btn) btn.disabled = true;
+    setLoadButtonText('加载中...');
+    var params = isLegacy ? { pageSize: limit, offset: offset, tag: tag }
+        : { pageSize: limit, pageToken: nextPageToken };
+    var request = window.memoApi.fetchList(memo, params);
+    listRequest = request;
+
+    var data;
+    try {
+        data = await request;
+        if (listRequest !== request) return;
+        clearFetchError();
+    } catch (err) {
+        if (listRequest === request) handleFetchError(err);
+        return;
+    } finally {
+        if (listRequest === request) {
+            listRequest = null;
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    var count = isLegacy ? data.length : (data.memos || []).length;
+    if (isLegacy) offset += count;
+    else nextPageToken = data.nextPageToken || '';
+
+    if (!count) {
+        removeLoadButton();
+    } else if (prefetchOnly) {
+        nextDom = data;
+        setLoadButtonText('加载更多');
+    } else {
+        appendListPage(data);
     }
 }
 
-// ========== Get Next List ==========
-function getNextList(options) {
-    var opts = options || {};
-    if (memo.APIVersion !== 'legacy') {
-        window.memoApi.fetchList(memo, { pageSize: limit, pageToken: nextPageToken }, { onError: handleFetchError }).then(resdata => {
-            clearFetchError();
-            nextPageToken = resdata.nextPageToken;
-            nextDom = resdata;
-            nextLength = resdata.memos ? resdata.memos.length : 0;
-            page++;
-            if (nextLength < 1) {
-                removeLoadButton();
-                return;
-            }
-            if (opts.appendAfterFetch) {
-                updateHTMl(nextDom);
-                if (nextLength < limit) {
-                    removeLoadButton();
-                    return;
-                }
-                getNextList({ prefetchOnly: true });
-            }
-        }).catch(() => {});
-    } else if (memo.APIVersion === 'legacy') {
-        window.memoApi.fetchList(memo, { pageSize: limit, offset: offset, tag: tag }, { onError: handleFetchError }).then(resdata => {
-            clearFetchError();
-            nextDom = resdata;
-            nextLength = resdata.length;
-            page++;
-            offset = limit * (page - 1);
-            if (nextLength < 1) {
-                removeLoadButton();
-                return;
-            }
-            if (opts.appendAfterFetch) {
-                updateHTMl(nextDom);
-                if (nextLength < limit) {
-                    removeLoadButton();
-                    return;
-                }
-                getNextList({ prefetchOnly: true });
-            }
-        }).catch(() => {});
-    }
+function resetListPagination() {
+    offset = 0;
+    nextDom = null;
+    nextPageToken = null;
+    listRequest = null;
 }
 
 // ========== Tag Selection ==========
@@ -671,11 +649,6 @@ document.addEventListener('click', function (event) {
         return;
     }
 
-    if (btnRemove) {
-        btnRemove = 0;
-        ensureLoadButton();
-    }
-
     getTagFirstList();
     updateTagFilterDisplay(tag);
     syncTagHash(tag);
@@ -683,11 +656,7 @@ document.addEventListener('click', function (event) {
 });
 
 function getTagFirstList() {
-    page = 1;
-    offset = 0;
-    nextLength = 0;
-    nextDom = '';
-    nextPageToken = '';
+    resetListPagination();
     memoDom.innerHTML = "";
     
     // 隐藏加载更多按钮，因为标签筛选会一次性加载所有匹配的内容
@@ -704,16 +673,7 @@ function getTagFirstList() {
         window.memoApi.fetchList(memo, { pageSize: limit, offset: 0, tag: tag }, { onError: handleFetchError }).then(resdata => {
             clearFetchError();
             updateHTMl(resdata);
-            var nowLength = resdata.length;
-            if (nowLength < limit) {
-                var btn = document.querySelector("button.button-load");
-                if (btn) btn.remove();
-                btnRemove = 1;
-                return;
-            }
-            page++;
-            offset = limit * (page - 1);
-            getNextList();
+            if (resdata.length < limit) removeLoadButton();
         });
     }
 }
@@ -745,9 +705,7 @@ function fetchAllMemosWithTag(url, allMemos) {
                 memoDom.innerHTML = '<div class="no-results">没有找到包含 #' + tag + ' 标签的内容</div>';
             }
             // 标签筛选模式下隐藏加载更多按钮
-            var loadBtn = document.querySelector("button.button-load");
-            if (loadBtn) loadBtn.remove();
-            btnRemove = 1;
+            removeLoadButton();
         }
     }).catch(() => {});
 }
@@ -759,22 +717,14 @@ function escapeRegExp(string) {
 
 function clearFilter() {
     tag = '';
-    page = 1;
-    offset = 0;
-    nextLength = 0;
-    nextDom = '';
-    nextPageToken = '';
+    resetListPagination();
 
     updateTagFilterDisplay('');
     syncTagHash('');
     memoDom.innerHTML = "";
     
-    if (btnRemove) {
-        btnRemove = 0;
-        ensureLoadButton();
-    }
-    
-    getFirstList();
+    ensureLoadButton().style.display = '';
+    getNextList();
 }
 
 // ========== Update HTML ==========
